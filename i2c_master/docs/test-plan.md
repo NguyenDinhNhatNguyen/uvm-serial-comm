@@ -4,34 +4,34 @@ The rules R1 to R13 are in [spec.md](spec.md). One test, `ic_demo_test`, runs a 
 
 ## 1. Checks
 
-| Check | Where | Rules |
-|---|---|---|
-| Register read-back, reset values, reserved addresses | scoreboard, `REG READ` lines | R1, R2 |
-| Expected bus events from every CR write (START, byte, STOP), decoded from SCL and SDA | scoreboard, `BUS` lines | R4 |
-| Write byte on the bus equals TXR, ACK bit of a read equals CR.ACK | scoreboard | R4 |
-| Slave model received the same bytes as TXR (end to end), slave sent bytes equal the bus bytes and RXR | scoreboard, `SLAVE` lines, `REG READ RXR` | R4, R8 |
-| SR: TIP, IF, Busy, RxACK, AL, when the core has settled. TIP must be 1 while bus events of the command are still expected | scoreboard, `SR READ` lines | R5, R6, R8, R9, R10 |
-| `wb_inta_o` equals IF and IEN, never high with IEN = 0 | scoreboard | R7 |
-| SCL period of every byte inside the window of R11 (not checked when the slave stretches the clock) | scoreboard | R11 |
-| SVA: `wb_ack_o` one clock, ack needs a strobe, pad outputs constant 0, outputs not X | `i2c_if` | R13 |
+| Check | Where | Rules | Priority | Status | Remark |
+|---|---|---|---|---|---|
+| Register read-back, reset values, reserved addresses | scoreboard, `REG READ` lines | R1, R2 | P0 | Done | PASS in regression 2026-12-16 |
+| Expected bus events from every CR write (START, byte, STOP), decoded from SCL and SDA | scoreboard, `BUS` lines | R4 | P0 | Done | PASS in regression 2026-12-16 |
+| Write byte on the bus equals TXR, ACK bit of a read equals CR.ACK | scoreboard | R4 | P0 | Done | PASS in regression 2026-12-16 |
+| Slave model received the same bytes as TXR (end to end), slave sent bytes equal the bus bytes and RXR | scoreboard, `SLAVE` lines, `REG READ RXR` | R4, R8 | P0 | Done | PASS in regression 2026-12-16 |
+| SR: TIP, IF, Busy, RxACK, AL, when the core has settled. TIP must be 1 while bus events of the command are still expected | scoreboard, `SR READ` lines | R5, R6, R8, R9, R10 | P0 | Done | PASS in regression 2026-12-16 |
+| `wb_inta_o` equals IF and IEN, never high with IEN = 0 | scoreboard | R7 | P0 | Done | PASS in regression 2026-12-16 |
+| SCL period of every byte inside the window of R11 (not checked when the slave stretches the clock) | scoreboard | R11 | P0 | Done | PASS in regression 2026-12-16 |
+| SVA: `wb_ack_o` one clock, ack needs a strobe, pad outputs constant 0, outputs not X | `i2c_if` | R13 | P0 | Done | PASS in regression 2026-12-16 |
 
 ## 2. Directed scenarios
 
-| Id | Scenario | Rules |
-|---|---|---|
-| R1 | Read all 8 registers after reset | R1 |
-| R2 | Write and read back PRER, CTR, TXR, write to addresses 5, 6, 7 | R2 |
-| R3 | CR write with EN = 0 | R3 |
-| R4 | Write transfers of 1, 2, 3, 5 and 8 bytes, corner data (00, FF, A5, 5A, 80, 01, 7F, C3) | R4, R5, R6, R9 |
-| R5 | Read transfers of 1, 3 and 6 bytes, last byte NACK with STOP | R4, R8 |
-| R6 | Write, repeated START, read | R4 |
-| R7 | No slave, wrong address, for write and for read | R4, R8 |
-| R8 | Slave NACKs data byte 0, 1 or 2, also in write then read | R4, R8 |
-| R9 | Interrupts: IEN = 1 with wait for `wb_inta_o`, IACK clears it, IEN = 0 with IF = 1 | R5, R7 |
-| R10 | Clock stretching in write, read and write then read | R12 |
-| R11 | PRER sweep 3, 4, 5, 9, 15, 31, 50 with IEN on and off | R11 |
-| R12 | Reset after traffic, registers back to reset values, core works again | R1 |
-| R13 | 120 random transfers: kind, address, byte count, data, NACK mask, no slave, stretching, PRER, IEN | all |
+| Id | Scenario | Rules | Priority | Status | Remark |
+|---|---|---|---|---|---|
+| R1 | Read all 8 registers after reset | R1 | P0 | Done | PASS in regression 2026-12-16 |
+| R2 | Write and read back PRER, CTR, TXR, write to addresses 5, 6, 7 | R2 | P0 | Done | PASS in regression 2026-12-16 |
+| R3 | CR write with EN = 0 | R3 | P0 | Done | PASS in regression 2026-12-16 |
+| R4 | Write transfers of 1, 2, 3, 5 and 8 bytes, corner data (00, FF, A5, 5A, 80, 01, 7F, C3) | R4, R5, R6, R9 | P0 | Done | PASS in regression 2026-12-16 |
+| R5 | Read transfers of 1, 3 and 6 bytes, last byte NACK with STOP | R4, R8 | P0 | Done | PASS in regression 2026-12-16 |
+| R6 | Write, repeated START, read | R4 | P0 | Done | PASS in regression 2026-12-16 |
+| R7 | No slave, wrong address, for write and for read | R4, R8 | P0 | Done | PASS in regression 2026-12-16 |
+| R8 | Slave NACKs data byte 0, 1 or 2, also in write then read | R4, R8 | P0 | Done | PASS in regression 2026-12-16 |
+| R9 | Interrupts: IEN = 1 with wait for `wb_inta_o`, IACK clears it, IEN = 0 with IF = 1 | R5, R7 | P0 | Done | PASS in regression 2026-12-16 |
+| R10 | Clock stretching in write, read and write then read | R12 | P0 | Done | PASS in regression 2026-12-16 |
+| R11 | PRER sweep 3, 4, 5, 9, 15, 31, 50 with IEN on and off | R11 | P0 | Done | PASS in regression 2026-12-16 |
+| R12 | Reset after traffic, registers back to reset values, core works again | R1 | P0 | Done | PASS in regression 2026-12-16 |
+| R13 | 120 random transfers: kind, address, byte count, data, NACK mask, no slave, stretching, PRER, IEN | all | P0 | Done | PASS in regression 2026-12-16 |
 
 ## 3. Coverage
 
@@ -53,3 +53,13 @@ The rules R1 to R13 are in [spec.md](spec.md). One test, `ic_demo_test`, runs a 
 ## 5. Pass criteria
 
 Normal run: `UVM_ERROR` 0, simulator errors (assertion failures) 0, coverage 100 percent in the three groups. Bug runs: `UVM_ERROR` above 0.
+
+## Open items
+
+| ID | Item | Note | Priority | Status | Remark |
+|---|---|---|---|---|---|
+| O1 | Reset in the middle of an operation, then normal operation again | not covered by `i2c_master` tests yet | P1 | Not started | |
+
+Priority: P0 must, P1 should, P2 could (reset, data path and protocol rules P0, random mix P1, extra measurements P2).
+
+Totals: 21 Done, 0 In progress, 1 Not started.

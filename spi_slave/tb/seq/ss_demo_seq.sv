@@ -34,6 +34,18 @@ class ss_demo_seq extends uvm_sequence #(ss_tlm);
     frame(mode, h, tx, 8, q);
   endtask
 
+  int unsigned cp_n, cp_err;
+
+  // [CHECKPOINT] line for the phase that just ended: PASS when no UVM_ERROR was reported during it.
+  // The scoreboard can report an error a few clocks after the stimulus, so it may land in the next phase.
+  function void cp_log(string what);
+    uvm_report_server rs = uvm_report_server::get_server();
+    int unsigned      e  = rs.get_severity_count(UVM_ERROR);
+    cp_n++;
+    `uvm_info("CHECKPOINT", $sformatf("%0d. %s ... %s", cp_n, what, e == cp_err ? "PASS" : "FAIL"), UVM_NONE)
+    cp_err = e;
+  endfunction
+
   task body;
     bit [7:0] q[$];
     bit [7:0] vals[5] = '{8'h00, 8'hFF, 8'hA5, 8'h5A, 8'h81};
@@ -44,11 +56,13 @@ class ss_demo_seq extends uvm_sequence #(ss_tlm);
     // S1: every mode, every half period, a byte in each direction
     for (int m = 0; m < 4; m++)
       foreach (hs[k]) byte1(m, hs[k], 8'hA5 ^ k, 8'h3C + k);
+    cp_log("S1: every mode, every half period, a byte in each direction");
     // S2: edge values on both lines, every mode
     for (int m = 0; m < 4; m++)
       foreach (vals[i]) begin byte1(m, 8, vals[i], vals[(i + 2) % 5]); end
     // all combinations of the byte classes (0x00, 0xFF, other) on the two lines
     foreach (cl[i]) foreach (cl[j]) byte1((i + j) % 4, 8, cl[i], cl[j]);
+    cp_log("S2: edge values on both lines, every mode");
     // S3: multi byte frames
     for (int m = 0; m < 4; m++) begin
       q = '{8'h12, 8'h34, 8'h56, 8'h78};
@@ -56,6 +70,7 @@ class ss_demo_seq extends uvm_sequence #(ss_tlm);
       q = '{8'hFF, 8'h00};
       frame(m, 10, 8'h96, 16, q);
     end
+    cp_log("S3: multi byte frames");
     // S4: aborted frames: cs_n goes high after 1, 3, 7 bits, and after 8 + 3 bits, then a good frame
     for (int m = 0; m < 4; m++) begin
       q = '{8'hFF};  frame(m, 8, 8'h55, 1, q);   byte1(m, 8, 8'hAA, 8'h0F);
@@ -63,8 +78,10 @@ class ss_demo_seq extends uvm_sequence #(ss_tlm);
       q = '{8'h7E};  frame(m, 9, 8'hF1, 7, q);   byte1(m, 8, 8'h1E, 8'hE1);
       q = '{8'h12, 8'hE0}; frame(m, 8, 8'h77, 11, q); byte1(m, 8, 8'h88, 8'h99);
     end
+    cp_log("S4: aborted frames: cs_n goes high after 1, 3, 7 bits, and after 8 + 3 bits, then a good frame");
     // S5: a frame with cs_n idle in between, clean restart
     idle(40);
+    cp_log("S5: a frame with cs_n idle in between, clean restart");
     // S6: random frames
     repeat (num_rand) begin
       bit [1:0] m = $urandom_range(3);
@@ -81,6 +98,7 @@ class ss_demo_seq extends uvm_sequence #(ss_tlm);
       if ($urandom_range(99) < 30) idle($urandom_range(1, 30));
     end
     idle(30);
+    cp_log("S6: random frames");
   endtask
 
 endclass

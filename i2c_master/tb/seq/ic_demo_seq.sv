@@ -110,6 +110,18 @@ class ic_demo_seq extends uvm_sequence #(ic_tlm);
     rd_data(n_r);
   endtask
 
+  int unsigned cp_n, cp_err;
+
+  // [CHECKPOINT] line for the phase that just ended: PASS when no UVM_ERROR was reported during it.
+  // The scoreboard can report an error a few clocks after the stimulus, so it may land in the next phase.
+  function void cp_log(string what);
+    uvm_report_server rs = uvm_report_server::get_server();
+    int unsigned      e  = rs.get_severity_count(UVM_ERROR);
+    cp_n++;
+    `uvm_info("CHECKPOINT", $sformatf("%0d. %s ... %s", cp_n, what, e == cp_err ? "PASS" : "FAIL"), UVM_NONE)
+    cp_err = e;
+  endfunction
+
   task body;
     int unsigned prers[6] = '{3, 4, 5, 9, 15, 31};
     int unsigned k, p;
@@ -118,6 +130,7 @@ class ic_demo_seq extends uvm_sequence #(ic_tlm);
     // R1: reset values
     for (int a = 0; a < 8; a++) rdreg(a);
 
+    cp_log("R1: reset values");
     // R2: register read-back, reserved addresses have no effect
     wrreg(PRERLO, 8'h5A); wrreg(PRERHI, 8'hA5); rdreg(PRERLO); rdreg(PRERHI);
     wrreg(CTR, 8'h3F);    rdreg(CTR);
@@ -125,6 +138,7 @@ class ic_demo_seq extends uvm_sequence #(ic_tlm);
     wrreg(TXRD, 8'h11);   wrreg(CRRD, 8'hFF);  wrreg(SLADR, 8'h55);
     rdreg(TXRD); rdreg(CTR); rdreg(SLADR);
 
+    cp_log("R2: register read-back, reserved addresses have no effect");
     // R3: CR is ignored while EN = 0
     setup(9, 0);
     wrreg(CTR, 8'h00);
@@ -134,6 +148,7 @@ class ic_demo_seq extends uvm_sequence #(ic_tlm);
     rdreg(SR);
     setup(9, 0);
 
+    cp_log("R3: CR is ignored while EN = 0");
     // R4: write transfers, 1 to 8 bytes, corner data
     wr_xfer(cfg.slave_addr, 1);
     wr_xfer(cfg.slave_addr, 2);
@@ -141,15 +156,18 @@ class ic_demo_seq extends uvm_sequence #(ic_tlm);
     wr_xfer(cfg.slave_addr, 5);
     wr_xfer(cfg.slave_addr, 8);
 
+    cp_log("R4: write transfers, 1 to 8 bytes, corner data");
     // R5: read transfers
     cfg.rd_base = 8'h10; rd_xfer(cfg.slave_addr, 1);
     cfg.rd_base = 8'hFC; rd_xfer(cfg.slave_addr, 3);
     cfg.rd_base = 8'h80; rd_xfer(cfg.slave_addr, 6);
 
+    cp_log("R5: read transfers");
     // R6: write, repeated START, read
     cfg.rd_base = 8'h33; wr_rd_xfer(cfg.slave_addr, 1, 2);
     cfg.rd_base = 8'h70; wr_rd_xfer(cfg.slave_addr, 2, 4);
 
+    cp_log("R6: write, repeated START, read");
     // R7: nobody answers, or a wrong address
     cfg.no_slave = 1;
     wr_xfer(cfg.slave_addr, 2);
@@ -158,12 +176,14 @@ class ic_demo_seq extends uvm_sequence #(ic_tlm);
     wr_xfer(7'h15, 1);
     rd_xfer(7'h15, 1);
 
+    cp_log("R7: nobody answers, or a wrong address");
     // R8: the slave NACKs a data byte
     cfg.nack_mask = 16'h0002; wr_xfer(cfg.slave_addr, 4);
     cfg.nack_mask = 16'h0001; wr_xfer(cfg.slave_addr, 3);
     cfg.nack_mask = 16'h0004; wr_rd_xfer(cfg.slave_addr, 5, 2);
     cfg.nack_mask = 16'h0000;
 
+    cp_log("R8: the slave NACKs a data byte");
     // R9: interrupts
     setup(9, 1);
     wr_xfer(cfg.slave_addr, 2);
@@ -172,6 +192,7 @@ class ic_demo_seq extends uvm_sequence #(ic_tlm);
     setup(9, 0);
     wr_xfer(cfg.slave_addr, 1);       // IF = 1 with IEN = 0: wb_inta_o stays 0
 
+    cp_log("R9: interrupts");
     // R10: clock stretching
     cfg.stretch_max = 4 * (cur_prer + 1); cfg.stretch_pct = 40;
     wr_xfer(cfg.slave_addr, 3);
@@ -179,6 +200,7 @@ class ic_demo_seq extends uvm_sequence #(ic_tlm);
     wr_rd_xfer(cfg.slave_addr, 2, 2);
     cfg.stretch_max = 0;
 
+    cp_log("R10: clock stretching");
     // R11: prescaler sweep
     for (int i = 0; i < 6; i++) begin
       setup(prers[i], i % 2);
@@ -188,12 +210,14 @@ class ic_demo_seq extends uvm_sequence #(ic_tlm);
     setup(50, 0);
     wr_xfer(cfg.slave_addr, 1);
 
+    cp_log("R11: prescaler sweep");
     // R12: reset after traffic, then everything is back to the reset values and the core works again
     op(OP_RESET, 0, 0, 3);
     for (int a = 0; a < 8; a++) rdreg(a);
     setup(9, 0);
     wr_xfer(cfg.slave_addr, 2);
 
+    cp_log("R12: reset after traffic, then everything is back to the reset values and the core works again");
     // R13: random transfers
     for (int t = 0; t < num_rand; t++) begin
       int unsigned kind, n_w, n_r;
@@ -217,6 +241,7 @@ class ic_demo_seq extends uvm_sequence #(ic_tlm);
     end
     cfg.stretch_max = 0; cfg.nack_mask = 0; cfg.no_slave = 0;
     idle(20);
+    cp_log("R13: random transfers");
   endtask
 
 endclass

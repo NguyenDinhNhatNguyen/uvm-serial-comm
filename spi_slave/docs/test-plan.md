@@ -4,26 +4,26 @@ The rules S1 to S7 are in [spec.md](spec.md). One test, `ss_demo_test`, runs a d
 
 ## Checks
 
-| Check | Where | Rules |
-|---|---|---|
-| The bus decoder of the monitor, which uses only the pins, gives the byte the master sent (`mosi`) and the byte the slave sent (`miso`) | monitor | - |
-| The `miso` byte equals `tx_data` | scoreboard, `MISO` lines | S3 |
-| `rx_data` at every `rx_valid` equals the `mosi` byte on the bus | scoreboard, `RX` lines | S3, S4 |
-| `rx_valid` comes within 6 clocks after the last sample edge, once per byte, never without a byte | scoreboard | S5, S7 |
-| `rx_valid` is one clock wide | SVA `A_RXV_ONE` | S5 |
-| `miso` is high impedance when `cs_n` has been high for 4 clocks | SVA `A_MISO_Z` | S6 |
-| `rx_valid` is never X | SVA `A_RXV_KNOWN` | S1 |
+| Check | Where | Rules | Priority | Status | Remark |
+|---|---|---|---|---|---|
+| The bus decoder of the monitor, which uses only the pins, gives the byte the master sent (`mosi`) and the byte the slave sent (`miso`) | monitor | - | P0 | Done | PASS in regression 2026-12-16 |
+| The `miso` byte equals `tx_data` | scoreboard, `MISO` lines | S3 | P0 | Done | PASS in regression 2026-12-16 |
+| `rx_data` at every `rx_valid` equals the `mosi` byte on the bus | scoreboard, `RX` lines | S3, S4 | P0 | Done | PASS in regression 2026-12-16 |
+| `rx_valid` comes within 6 clocks after the last sample edge, once per byte, never without a byte | scoreboard | S5, S7 | P0 | Done | PASS in regression 2026-12-16 |
+| `rx_valid` is one clock wide | SVA `A_RXV_ONE` | S5 | P0 | Done | PASS in regression 2026-12-16 |
+| `miso` is high impedance when `cs_n` has been high for 4 clocks | SVA `A_MISO_Z` | S6 | P0 | Done | PASS in regression 2026-12-16 |
+| `rx_valid` is never X | SVA `A_RXV_KNOWN` | S1 | P0 | Done | PASS in regression 2026-12-16 |
 
 ## Directed scenarios
 
-| Id | Scenario | Rules |
-|---|---|---|
-| S1 | Every mode with half periods 8, 9, 12, 16 | S3 |
-| S2 | Byte values 0x00, 0xFF, 0xA5, 0x5A, 0x81 on both lines, every mode | S3 |
-| S3 | Frames of 4 bytes and of 2 bytes, every mode | S4 |
-| S4 | `cs_n` high after 1, 3, 7 and 11 bits, then a good frame, every mode | S7 |
-| S5 | Idle time between frames | S2 |
-| S6 | Random frames: mode, half period, 1 to 3 bytes, `tx_data`, some aborted | all |
+| Id | Scenario | Rules | Priority | Status | Remark |
+|---|---|---|---|---|---|
+| S1 | Every mode with half periods 8, 9, 12, 16 | S3 | P0 | Done | PASS in regression 2026-12-16 |
+| S2 | Byte values 0x00, 0xFF, 0xA5, 0x5A, 0x81 on both lines, every mode | S3 | P0 | Done | PASS in regression 2026-12-16 |
+| S3 | Frames of 4 bytes and of 2 bytes, every mode | S4 | P0 | Done | PASS in regression 2026-12-16 |
+| S4 | `cs_n` high after 1, 3, 7 and 11 bits, then a good frame, every mode | S7 | P0 | Done | PASS in regression 2026-12-16 |
+| S5 | Idle time between frames | S2 | P0 | Done | PASS in regression 2026-12-16 |
+| S6 | Random frames: mode, half period, 1 to 3 bytes, `tx_data`, some aborted | all | P0 | Done | PASS in regression 2026-12-16 |
 
 ## Coverage
 
@@ -43,3 +43,13 @@ The rules S1 to S7 are in [spec.md](spec.md). One test, `ss_demo_test`, runs a d
 ## Pass criteria
 
 Normal run: `UVM_ERROR` 0, simulator errors (assertion failures) 0, coverage 100 percent. Bug runs: `UVM_ERROR` above 0.
+
+## Open items
+
+| ID | Item | Note | Priority | Status | Remark |
+|---|---|---|---|---|---|
+| O1 | Reset in the middle of an operation, then normal operation again | not covered by `spi_slave` tests yet | P1 | Not started | |
+
+Priority: P0 must, P1 should, P2 could (reset, data path and protocol rules P0, random mix P1, extra measurements P2).
+
+Totals: 13 Done, 0 In progress, 1 Not started.
