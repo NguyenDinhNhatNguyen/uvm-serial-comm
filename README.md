@@ -6,7 +6,7 @@ Part of [UVM-IP-Verification](https://github.com/NguyenDinhNhatNguyen/UVM-IP-Ver
 
 Author: Nguyen Dinh Nhat Nguyen
 
-The UART and SPI testbenches started as assignments for Special Topics in IC System Design 1 (CE434, Chuyên đề thiết kế hệ vi mạch 1), University of Information Technology (UIT), VNU-HCM.
+The UART and SPI testbenches started as assignments for Special Topics in IC System Design 2 (CE435, Chuyên đề thiết kế hệ vi mạch 1), University of Information Technology (UIT), VNU-HCM.
 
 UVM testbenches for small open-source IP blocks. Every testbench checks data with a reference and an actual path, prints clear `STIMULUS`, `EXPECTED`, `ACTUAL`, `MATCHED` or `MISMATCHED` lines, and has a bug-injection run that proves the testbench can fail.
 
